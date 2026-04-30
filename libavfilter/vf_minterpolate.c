@@ -455,7 +455,7 @@ static void search_mv(MIContext *mi_ctx, Block *blocks, int mb_x, int mb_y, int 
             ADD_PRED(preds[0], 0, 0);
 
             //left mb in current frame
-            if (mb_x > 0)
+            if (mb_i > 0)
                 ADD_PRED(preds[0], mi_ctx->mv_table[0][mb_i - 1][dir][0], mi_ctx->mv_table[0][mb_i - 1][dir][1]);
 
             //top mb in current frame
@@ -463,7 +463,7 @@ static void search_mv(MIContext *mi_ctx, Block *blocks, int mb_x, int mb_y, int 
                 ADD_PRED(preds[0], mi_ctx->mv_table[0][mb_i - mi_ctx->b_width][dir][0], mi_ctx->mv_table[0][mb_i - mi_ctx->b_width][dir][1]);
 
             //top-right mb in current frame
-            if (mb_y > 0 && mb_x + 1 < mi_ctx->b_width)
+            if (mb_y > 0 && mb_i - mi_ctx->b_width + 1 < mi_ctx->b_width * mi_ctx->b_height)
                 ADD_PRED(preds[0], mi_ctx->mv_table[0][mb_i - mi_ctx->b_width + 1][dir][0], mi_ctx->mv_table[0][mb_i - mi_ctx->b_width + 1][dir][1]);
 
             //median predictor
@@ -489,7 +489,7 @@ static void search_mv(MIContext *mi_ctx, Block *blocks, int mb_x, int mb_y, int 
                                mi_ctx->mv_table[1][mb_i][dir][1] + (mi_ctx->mv_table[1][mb_i][dir][1] - mi_ctx->mv_table[2][mb_i][dir][1]));
 
             //left mb in prev frame
-            if (mb_x > 0)
+            if (mb_i > 0)
                 ADD_PRED(preds[1], mi_ctx->mv_table[1][mb_i - 1][dir][0], mi_ctx->mv_table[1][mb_i - 1][dir][1]);
 
             //top mb in prev frame
@@ -497,7 +497,7 @@ static void search_mv(MIContext *mi_ctx, Block *blocks, int mb_x, int mb_y, int 
                 ADD_PRED(preds[1], mi_ctx->mv_table[1][mb_i - mi_ctx->b_width][dir][0], mi_ctx->mv_table[1][mb_i - mi_ctx->b_width][dir][1]);
 
             //right mb in prev frame
-            if (mb_x + 1 < mi_ctx->b_width)
+            if (mb_i + 1 < mi_ctx->b_width * mi_ctx->b_height)
                 ADD_PRED(preds[1], mi_ctx->mv_table[1][mb_i + 1][dir][0], mi_ctx->mv_table[1][mb_i + 1][dir][1]);
 
             //bottom mb in prev frame
@@ -1169,7 +1169,7 @@ static int filter_frame(AVFilterLink *inlink, AVFrame *avf_in)
         return ret;
     }
 
-    if (!mi_ctx->frames[NB_FRAMES - 1].avf || avf_in->pts < mi_ctx->frames[NB_FRAMES - 1].avf->pts) {
+    if (!mi_ctx->frames[0].avf) {
         av_log(ctx, AV_LOG_VERBOSE, "Initializing out pts from input pts %"PRId64"\n", avf_in->pts);
         mi_ctx->out_pts = av_rescale_q(avf_in->pts, inlink->time_base, outlink->time_base);
     }
