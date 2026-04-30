@@ -904,7 +904,7 @@ static int do_scale(FFFrameSync *fs)
     AVFrame *out, *in = NULL, *ref = NULL;
     int ret = 0, frame_changed;
 
-    ret = ff_framesync_get_frame(fs, 0, &in, 1);
+    ret = ff_framesync_get_frame(fs, 0, &in, 0);
     if (ret < 0)
         goto err;
 
