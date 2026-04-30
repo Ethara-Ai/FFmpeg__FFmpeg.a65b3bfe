@@ -168,28 +168,30 @@ DEFINE_BLEND_EXPR(float, 32bit, 4)
 static int filter_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
 {
     ThreadData *td = arg;
-    int slice_start = (td->h *  jobnr   ) / nb_jobs;
-    int slice_end   = (td->h * (jobnr+1)) / nb_jobs;
-    int height      = slice_end - slice_start;
+    int dst_h      = td->dst->height;
+    int slice_start = (dst_h *  jobnr   ) / nb_jobs;
+    int slice_end   = (dst_h * (jobnr+1)) / nb_jobs;
+    int vscale      = td->h / dst_h;
+    int height      = (slice_end - slice_start) * vscale;
     const uint8_t *top    = td->top->data[td->plane];
     const uint8_t *bottom = td->bottom->data[td->plane];
     uint8_t *dst    = td->dst->data[td->plane];
     FilterLink *inl = ff_filter_link(td->inlink);
     double values[VAR_VARS_NB];
-    SliceParams sliceparam = {.values = &values[0], .starty = slice_start, .e = td->param->e ? td->param->e[jobnr] : NULL};
+    SliceParams sliceparam = {.values = &values[0], .starty = slice_start * vscale, .e = td->param->e ? td->param->e[jobnr] : NULL};
 
     values[VAR_N]  = inl->frame_count_out;
     values[VAR_T]  = td->dst->pts == AV_NOPTS_VALUE ? NAN : td->dst->pts * av_q2d(td->inlink->time_base);
-    values[VAR_W]  = td->w;
-    values[VAR_H]  = td->h;
     values[VAR_SW] = td->w / (double)td->dst->width;
     values[VAR_SH] = td->h / (double)td->dst->height;
+    values[VAR_W]  = td->w;
+    values[VAR_H]  = td->h;
 
-    td->param->blend(top + slice_start * td->top->linesize[td->plane],
+    td->param->blend(top + slice_start * vscale * td->top->linesize[td->plane],
                      td->top->linesize[td->plane],
-                     bottom + slice_start * td->bottom->linesize[td->plane],
+                     bottom + slice_start * vscale * td->bottom->linesize[td->plane],
                      td->bottom->linesize[td->plane],
-                     dst + slice_start * td->dst->linesize[td->plane],
+                     dst + slice_start * vscale * td->dst->linesize[td->plane],
                      td->dst->linesize[td->plane],
                      td->w, height, td->param, &sliceparam);
     return 0;
