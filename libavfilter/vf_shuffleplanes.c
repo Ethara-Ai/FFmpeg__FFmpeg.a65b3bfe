@@ -119,14 +119,14 @@ static int shuffleplanes_filter_frame(AVFilterLink *inlink, AVFrame *frame)
 
         av_frame_copy(copy, frame);
 
-        ret = av_frame_copy_props(copy, frame);
+        av_frame_free(&frame);
+        frame = copy;
+
+        ret = av_frame_copy_props(frame, copy);
         if (ret < 0) {
             av_frame_free(&copy);
             goto fail;
         }
-
-        av_frame_free(&frame);
-        frame = copy;
     }
 
     return ff_filter_frame(ctx->outputs[0], frame);
