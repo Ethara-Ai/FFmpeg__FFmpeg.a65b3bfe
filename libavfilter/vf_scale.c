@@ -484,11 +484,15 @@ static int query_formats(const AVFilterContext *ctx,
 
     /* accept all supported inputs, even if user overrides their properties */
     formats = ff_all_color_spaces();
-    for (int i = 0; i < formats->nb_formats; i++) {
-        if (!sws_test_colorspace(formats->formats[i], 0)) {
-            for (int j = i--; j + 1 < formats->nb_formats; j++)
-                formats->formats[j] = formats->formats[j + 1];
-            formats->nb_formats--;
+    {
+        int n = formats->nb_formats;
+        for (int i = 0; i < n; i++) {
+            if (!sws_test_colorspace(formats->formats[i], 0)) {
+                memmove(&formats->formats[i], &formats->formats[i + 1],
+                        (formats->nb_formats - i - 1) * sizeof(*formats->formats));
+                formats->nb_formats--;
+                i--;
+            }
         }
     }
     if ((ret = ff_formats_ref(formats, &cfg_in[0]->color_spaces)) < 0)
@@ -505,9 +509,10 @@ static int query_formats(const AVFilterContext *ctx,
         formats = ff_all_color_spaces();
         for (int i = 0; i < formats->nb_formats; i++) {
             if (!sws_test_colorspace(formats->formats[i], 1)) {
-                for (int j = i--; j + 1 < formats->nb_formats; j++)
-                    formats->formats[j] = formats->formats[j + 1];
+                memmove(&formats->formats[i], &formats->formats[i + 1],
+                        (formats->nb_formats - i) * sizeof(*formats->formats));
                 formats->nb_formats--;
+                i--;
             }
         }
     }
@@ -904,7 +909,7 @@ static int do_scale(FFFrameSync *fs)
     AVFrame *out, *in = NULL, *ref = NULL;
     int ret = 0, frame_changed;
 
-    ret = ff_framesync_get_frame(fs, 0, &in, 1);
+    ret = ff_framesync_get_frame(fs, 0, &in, 0);
     if (ret < 0)
         goto err;
 
