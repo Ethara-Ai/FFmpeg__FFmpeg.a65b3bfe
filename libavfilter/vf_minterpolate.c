@@ -288,8 +288,8 @@ static uint64_t get_sbad_ob(AVMotionEstContext *me_ctx, int x, int y, int x_mv, 
 
     x = av_clip(x, x_min, x_max);
     y = av_clip(y, y_min, y_max);
-    mv_x = av_clip(x_mv - x, -FFMIN(x - x_min, x_max - x), FFMIN(x - x_min, x_max - x));
-    mv_y = av_clip(y_mv - y, -FFMIN(y - y_min, y_max - y), FFMIN(y - y_min, y_max - y));
+    mv_x = av_clip(x_mv - x, -FFMAX(x - x_min, x_max - x), FFMAX(x - x_min, x_max - x));
+    mv_y = av_clip(y_mv - y, -FFMAX(y - y_min, y_max - y), FFMAX(y - y_min, y_max - y));
 
     for (j = -me_ctx->mb_size / 2; j < me_ctx->mb_size * 3 / 2; j++)
         for (i = -me_ctx->mb_size / 2; i < me_ctx->mb_size * 3 / 2; i++)
